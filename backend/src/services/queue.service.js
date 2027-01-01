@@ -14,6 +14,7 @@ import {
   bookingDateError,
   estimateCallTime,
   isFutureVisit,
+  remainingWaitMinutes,
   transitionError,
 } from "../utils/queueRules.js";
 
@@ -260,10 +261,18 @@ async function liveQueueStatus(antrean) {
           waitMinutes: estimatedWaitTime,
         });
 
+  // The stored minutes stay fixed until the next queue event; showing the
+  // time left until the call makes the wait count down between refreshes.
+  // Without a call time (no schedule) the stored minutes are kept as is.
+  const remainingWait =
+    estimatedCallTime === null
+      ? estimatedWaitTime
+      : remainingWaitMinutes({ callTime: estimatedCallTime, now: new Date() });
+
   return {
     currentQueueNumber: currentlyServing?.nomorAntrean ?? "-",
     peopleAhead,
-    estimatedWaitTime,
+    estimatedWaitTime: remainingWait,
     estimatedCallTime,
     sumberEstimasi,
     isFutureVisit: false,

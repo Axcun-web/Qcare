@@ -6,6 +6,7 @@ import {
   isFutureVisit,
   findOverlappingSlot,
   estimateCallTime,
+  remainingWaitMinutes,
   BOOKING_DAYS_AHEAD,
 } from "./queueRules.js";
 
@@ -151,13 +152,56 @@ describe("estimateCallTime", () => {
 
   test("counts from now when the session is running", () => {
     const now = new Date("2026-11-10T10:00:00.000Z"); // 17:00 WIB
-    const call = estimateCallTime({ now, visitDate, sessionStart, waitMinutes: 25 });
+    const call = estimateCallTime({
+      now,
+      visitDate,
+      sessionStart,
+      waitMinutes: 25,
+    });
     assert.equal(call.toISOString(), "2026-11-10T10:25:00.000Z"); // 17:25 WIB
   });
 
   test("counts from the session start before it begins", () => {
     const now = new Date("2026-11-10T06:00:00.000Z"); // 13:00 WIB
-    const call = estimateCallTime({ now, visitDate, sessionStart, waitMinutes: 30 });
+    const call = estimateCallTime({
+      now,
+      visitDate,
+      sessionStart,
+      waitMinutes: 30,
+    });
     assert.equal(call.toISOString(), "2026-11-10T09:30:00.000Z"); // 16:30 WIB
+  });
+});
+
+describe("remainingWaitMinutes", () => {
+  const callTime = new Date("2026-11-10T10:25:00.000Z"); // 17:25 WIB
+
+  test("counts down as time passes", () => {
+    const at = (iso) => remainingWaitMinutes({ callTime, now: new Date(iso) });
+    assert.equal(at("2026-11-10T10:00:00.000Z"), 25);
+    assert.equal(at("2026-11-10T10:10:00.000Z"), 15);
+  });
+
+  test("rounds a partial minute up", () => {
+    const now = new Date("2026-11-10T10:24:30.000Z");
+    assert.equal(remainingWaitMinutes({ callTime, now }), 1);
+  });
+
+  test("never goes below zero once the time has passed", () => {
+    const now = new Date("2026-11-10T10:40:00.000Z");
+    assert.equal(remainingWaitMinutes({ callTime, now }), 0);
+  });
+
+  test("before the session starts, includes the time until it opens", () => {
+    const visitDate = day("2026-11-10");
+    const sessionStart = time("16:00"); // 09:00 UTC
+    const madeAt = new Date("2026-11-10T06:00:00.000Z"); // 13:00 WIB
+    const call = estimateCallTime({
+      now: madeAt,
+      visitDate,
+      sessionStart,
+      waitMinutes: 30,
+    });
+    assert.equal(remainingWaitMinutes({ callTime: call, now: madeAt }), 210);
   });
 });

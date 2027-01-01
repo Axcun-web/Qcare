@@ -111,6 +111,7 @@ export function findOverlappingSlot(slot, existing, ignoreId) {
 
 // WIB = UTC+7, no DST: practice hours are local clinic time.
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const MS_PER_MINUTE = 60_000;
 
 /**
  * Estimated clock time the patient is called ("estimasi jam dipanggil",
@@ -122,9 +123,31 @@ const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
  *   sessionStart: the slot's jamMulai (TIME column, 1970-01-01 UTC)
  * @returns {Date}
  */
-export function estimateCallTime({ now, visitDate, sessionStart, waitMinutes }) {
+export function estimateCallTime({
+  now,
+  visitDate,
+  sessionStart,
+  waitMinutes,
+}) {
   const sessionStartAt =
-    visitDate.getTime() + minuteOfTime(sessionStart) * 60_000 - WIB_OFFSET_MS;
+    visitDate.getTime() +
+    minuteOfTime(sessionStart) * MS_PER_MINUTE -
+    WIB_OFFSET_MS;
   const base = Math.max(now.getTime(), sessionStartAt);
-  return new Date(base + waitMinutes * 60_000);
+  return new Date(base + waitMinutes * MS_PER_MINUTE);
+}
+
+/**
+ * Minutes left until the estimated call time, so the shown wait counts down
+ * between predictions (a prediction is only recomputed on queue events).
+ * Before the session starts this includes the minutes until it opens, the
+ * same basis as estimateCallTime. Rounded up so a patient never sees "0"
+ * while the call is still ahead; never negative once the time has passed.
+ *
+ * @param {{ callTime: Date, now: Date }} input
+ * @returns {number}
+ */
+export function remainingWaitMinutes({ callTime, now }) {
+  const msLeft = callTime.getTime() - now.getTime();
+  return Math.max(0, Math.ceil(msLeft / MS_PER_MINUTE));
 }
