@@ -119,3 +119,12 @@
   font-size: 11px;
   color: #97ab9f;
 }
+
+/* Phones: keep the panel inside the screen (it is 320px wide and anchored
+   to the bell, which sits close to the right edge). */
+@media (max-width: 750px) {
+  .notif-panel {
+    width: min(320px, calc(100vw - 32px));
+    right: -56px;
+  }
+}

@@ -95,7 +95,7 @@
   right: 0;
   background: #fff;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   min-width: 180px;
   overflow: hidden;
   display: flex;
@@ -135,4 +135,32 @@
 .user-dropdown .logout-btn:hover {
   background: #fdf5f5;
   color: #c9302c;
+}
+
+/* Phones: brand, bell and avatar on the first row, the links on a second
+   row that scrolls sideways, so the page itself never gets wider than the
+   screen. Same 750px breakpoint as PetugasDashboard.css. */
+@media (max-width: 750px) {
+  .petugas-navbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 10px 16px 0;
+  }
+  .petugas-navbar-brand {
+    margin-right: auto;
+  }
+  .petugas-navbar-links {
+    order: 3;
+    flex-basis: 100%;
+    margin-left: 0;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .petugas-navbar-links a {
+    padding: 12px 8px;
+    white-space: nowrap;
+  }
+  .petugas-navbar .user-name {
+    display: none;
+  }
 }
